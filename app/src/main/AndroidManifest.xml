@@ -14,6 +14,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!--
+      在线查词用（本项目唯一需要联网的功能）。
+      没有网络时：查词会提示"网络不可用"，其余功能（复习/导入/小组件）完全离线可用。
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
       Android 11+ 的包可见性限制：不声明这段 queries，应用就查不到系统的 TTS 引擎，
       TextToSpeech 会一直初始化失败（表现为「点朗读没声音」）。
       注意：朗读本身**不需要任何权限**，这里只是让系统允许我们绑定 TTS 服务。

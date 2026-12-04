@@ -30,6 +30,19 @@
             android:layout_height="wrap_content"
             android:textSize="12sp"
             android:textColor="#888888" />
+
+        <!-- 在线查词入口：查完直接入库，不用手打单词 -->
+        <Button
+            android:id="@+id/btnLookupEntry"
+            style="@style/Widget.App.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:minHeight="0dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="查词"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <EditText

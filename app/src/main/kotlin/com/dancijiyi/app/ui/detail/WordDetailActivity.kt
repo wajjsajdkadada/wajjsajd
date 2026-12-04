@@ -1,5 +1,7 @@
 package com.dancijiyi.app.ui.detail
 
+import com.dancijiyi.app.ui.BaseActivity
+
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -33,7 +35,7 @@ import java.time.temporal.ChronoUnit
  * 1. 顶栏「← 返回」直接调用 `onBackPressedDispatcher`，与系统返回键行为一致；
  * 2. 词已被删除时提示并自动 `finish()`，不会停在空白页。
  */
-class WordDetailActivity : ComponentActivity() {
+class WordDetailActivity : BaseActivity() {
 
     private val wordId: Long by lazy { intent.getLongExtra(EXTRA_WORD_ID, -1L) }
 

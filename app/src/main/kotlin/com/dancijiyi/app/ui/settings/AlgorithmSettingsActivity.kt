@@ -1,5 +1,7 @@
 package com.dancijiyi.app.ui.settings
 
+import com.dancijiyi.app.ui.BaseActivity
+
 import android.os.Bundle
 import android.widget.Button
 import android.widget.SeekBar
@@ -79,7 +81,7 @@ class AlgorithmSettingsViewModel(
     }
 }
 
-class AlgorithmSettingsActivity : ComponentActivity() {
+class AlgorithmSettingsActivity : BaseActivity() {
 
     private val viewModel: AlgorithmSettingsViewModel by viewModels {
         AlgorithmSettingsViewModel.factory((application as DanCiJiYiApp).container)

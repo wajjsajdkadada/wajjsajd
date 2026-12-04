@@ -1,5 +1,7 @@
 package com.dancijiyi.app.ui.review
 
+import com.dancijiyi.app.ui.BaseActivity
+
 import android.os.Bundle
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -36,7 +38,7 @@ import kotlin.math.abs
  * 结算页展示五类数据：本次词数、答对率、平均耗时、顺延词数、**三档分布**。
  * 复习完成后队列在数据层已闭合（会话置 COMPLETED），列表/详情页靠 Flow 自动刷新。
  */
-class ReviewActivity : ComponentActivity() {
+class ReviewActivity : BaseActivity() {
 
     private val viewModel: ReviewViewModel by viewModels {
         ReviewViewModel.factory((application as DanCiJiYiApp).container)

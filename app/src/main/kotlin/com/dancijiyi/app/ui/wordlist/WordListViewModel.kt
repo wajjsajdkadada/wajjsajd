@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.dancijiyi.app.di.AppContainer
+import com.dancijiyi.domain.model.WordDraft
 import com.dancijiyi.domain.model.WordFilter
 import com.dancijiyi.domain.model.WordSort
 import com.dancijiyi.domain.model.WordWithState
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -128,6 +130,31 @@ class WordListViewModel(
         keyword.value = value
     }
 
+    /**
+     * 在线查词结果入库。
+     *
+     * 为什么放在 ViewModel 而不是 Activity：目标词库 id 只有 ViewModel 知道（`bookIdFlow`），
+     * 而且写库是数据操作，属于 VM 的职责；Activity 只负责弹 Toast。
+     *
+     * @param onResult 用回调而不是 StateFlow：这是一次性操作，界面只需要知道成功/失败，
+     *                 没必要为此多一个常驻状态；同时 VM 里不持有 Context，便于测试。
+     */
+    fun saveLookedUpWord(draft: WordDraft, onResult: (kotlin.Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            // 优先用当前列表对应的词库；没有指定时退回第一个未归档词库
+            val bookId = bookIdFlow.value
+                ?: repository.observeWordbooks(Instant.now(clock)).first().firstOrNull()?.wordbook?.id
+            if (bookId == null) {
+                onResult(kotlin.Result.failure(IllegalStateException("还没有词库，请先导入或新建")))
+                return@launch
+            }
+            // addWord 返回新词 id，这里统一收敛成 Result<Unit>，界面只关心成败
+            onResult(
+                runCatching { repository.addWord(bookId, draft, Instant.now(clock)) }
+                    .map { },
+            )
+        }
+    }
     fun onFilterChanged(value: WordFilter) {
         filter.value = value
     }

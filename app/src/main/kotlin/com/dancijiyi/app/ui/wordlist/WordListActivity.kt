@@ -1,5 +1,7 @@
 package com.dancijiyi.app.ui.wordlist
 
+import com.dancijiyi.app.ui.BaseActivity
+
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
@@ -22,6 +24,7 @@ import com.dancijiyi.app.R
 import com.dancijiyi.app.speech.SpeakOutcome
 import com.dancijiyi.app.speech.WordSpeaker
 import com.dancijiyi.app.ui.detail.WordDetailActivity
+import com.dancijiyi.app.ui.lookup.WordLookupDialog
 import com.dancijiyi.domain.model.WordFilter
 import kotlinx.coroutines.launch
 
@@ -31,7 +34,7 @@ import kotlinx.coroutines.launch
  * 功能：搜索（前缀匹配，防抖 250ms）、分组筛选（全部 / 今日到期 / 新词 / 已掌握）、
  * 列表 → 详情跳转（`startActivity` 进入，返回键天然回到列表，返回栈不需要手工维护）。
  */
-class WordListActivity : ComponentActivity() {
+class WordListActivity : BaseActivity() {
 
     private val requestedBookId: Long? by lazy {
         intent.getLongExtra(EXTRA_BOOK_ID, -1L).takeIf { it > 0 }
@@ -82,6 +85,20 @@ class WordListActivity : ComponentActivity() {
         )
         wordList.layoutManager = LinearLayoutManager(this)
         wordList.adapter = adapter
+
+        // 在线查词：输入单词 → 自动取音标/释义/例句 → 一键入库，省去手动输入
+        findViewById<Button>(R.id.btnLookupEntry).setOnClickListener {
+            WordLookupDialog(this) { draft ->
+                // 写库交给 ViewModel：它知道当前词库 id，也避免 Activity 直接操作 Repository
+                viewModel.saveLookedUpWord(draft) { result ->
+                    val message = result.fold(
+                        onSuccess = { "已加入词库：${draft.spelling}" },
+                        onFailure = { "加入失败：${it.message}" },
+                    )
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                }
+            }.show()
+        }
 
         searchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit

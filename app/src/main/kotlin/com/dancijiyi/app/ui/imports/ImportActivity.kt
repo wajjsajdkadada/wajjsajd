@@ -1,5 +1,7 @@
 package com.dancijiyi.app.ui.imports
 
+import com.dancijiyi.app.ui.BaseActivity
+
 import android.app.AlertDialog
 import android.net.Uri
 import android.os.Bundle
@@ -36,7 +38,7 @@ import java.util.Locale
  *
  * 页面按四段切换：待选 → 已就绪 → 导入中 → 结果（成功 / 失败）。
  */
-class ImportActivity : ComponentActivity() {
+class ImportActivity : BaseActivity() {
 
     private val viewModel: ImportViewModel by viewModels {
         ImportViewModel.factory((application as DanCiJiYiApp).container)
