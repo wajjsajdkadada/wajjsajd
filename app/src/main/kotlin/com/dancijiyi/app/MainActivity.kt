@@ -25,6 +25,7 @@ import com.dancijiyi.app.ui.stats.StatsActivity
 import com.dancijiyi.app.ui.wordlist.WordListActivity
 import com.dancijiyi.domain.model.WordDraft
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -45,6 +46,7 @@ import java.time.LocalTime
  * 数据来源：直接订阅 Repository 的 Flow（`observeWordbooks` + `observeDueCount`），
  * 写库后数字会自动变，不需要手动刷新。
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class MainActivity : ComponentActivity() {
 
     private val container by lazy { (application as DanCiJiYiApp).container }
@@ -71,6 +73,9 @@ class MainActivity : ComponentActivity() {
     /** 上一次显示的到期数，用于数字滚动动画（避免每次都从 0 滚） */
     private var lastDueShown = -1
 
+    /** 到期判定的基准时刻；onResume 时刷新，供 flatMapLatest 重新订阅 */
+    private val dueNow = kotlinx.coroutines.flow.MutableStateFlow(Instant.now(container.clock))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
@@ -96,7 +101,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // 从复习页/导入页返回时，提醒状态可能已变（用户在别的页面开关过）
+        // 从复习页/导入页返回时：刷新到期判定基准，让新导入/新到期的词立刻计入
+        dueNow.value = Instant.now(container.clock)
+        // 提醒状态可能已在其它页面被改过
         refreshReminderUi()
     }
 
@@ -171,23 +178,27 @@ class MainActivity : ComponentActivity() {
     )
 
     private fun observeHomeStats() {
-        // 用「进入页面那一刻」当作到期判定基准；页面在前台时实时性足够
-        val now = Instant.now(container.clock)
+        // 「到期判定基准时刻」：放在一个 StateFlow 里，onResume 时更新它，
+        // 这样从导入页/复习页回来，新导入的词会立刻被算进「今日到期」。
+        // 之前用「进入页面那一刻」的固定 now，导致导入完词后首页的到期数不更新，
+        // 必须杀进程重开才刷新（实测踩到）。
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(
-                    container.repository.observeWordbooks(now),
-                    container.repository.observeDueCount(now),
-                ) { books, due ->
-                    HomeStats(
-                        totalWords = books.sumOf { it.wordCount },
-                        dueCount = due,
-                        bookCount = books.size,
-                        // 每日上限来自算法参数（设置页可改），读失败就退回默认 50
-                        dailyLimit = runCatching {
-                            container.algorithmConfigRepository.loadConfig().dailyReviewLimit
-                        }.getOrDefault(50),
-                    )
+                dueNow.flatMapLatest { now ->
+                    combine(
+                        container.repository.observeWordbooks(now),
+                        container.repository.observeDueCount(now),
+                    ) { books, due ->
+                        HomeStats(
+                            totalWords = books.sumOf { it.wordCount },
+                            dueCount = due,
+                            bookCount = books.size,
+                            // 每日上限来自算法参数（设置页可改），读失败就退回默认 50
+                            dailyLimit = runCatching {
+                                container.algorithmConfigRepository.loadConfig().dailyReviewLimit
+                            }.getOrDefault(50),
+                        )
+                    }
                 }.collect { renderHome(it) }
             }
         }
