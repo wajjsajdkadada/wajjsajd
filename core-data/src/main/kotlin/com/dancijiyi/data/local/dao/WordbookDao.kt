@@ -58,4 +58,24 @@ interface WordbookDao {
         """,
     )
     fun observeWithStats(now: Long): Flow<List<WordbookStatsRow>>
+
+    /**
+     * 全部词库（含已归档）+ 词数 + 今日到期数，用于「词库管理」页。
+     *
+     * 排序：未归档在前，归档在后；同组内按创建时间升序。
+     */
+    @Query(
+        """
+        SELECT wb.*,
+               (SELECT COUNT(*) FROM word w WHERE w.book_id = wb.id) AS wordCount,
+               (SELECT COUNT(*) FROM word w
+                  INNER JOIN review_state rs ON rs.word_id = w.id
+                 WHERE w.book_id = wb.id
+                   AND rs.next_due_at <= :now
+                   AND rs.is_mastered = 0) AS dueCount
+          FROM wordbook wb
+         ORDER BY (wb.archived_at IS NOT NULL) ASC, wb.created_at ASC
+        """,
+    )
+    fun observeAllWithStats(now: Long): Flow<List<WordbookStatsRow>>
 }

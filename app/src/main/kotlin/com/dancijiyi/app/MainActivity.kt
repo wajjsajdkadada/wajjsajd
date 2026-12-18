@@ -23,6 +23,7 @@ import com.dancijiyi.app.ui.review.ReviewActivity
 import com.dancijiyi.app.ui.settings.AlgorithmSettingsActivity
 import com.dancijiyi.app.ui.stats.StatsActivity
 import com.dancijiyi.app.ui.quiz.QuizActivity
+import com.dancijiyi.app.ui.wordbook.WordbookManageActivity
 import com.dancijiyi.app.ui.wordlist.WordListActivity
 import com.dancijiyi.domain.model.WordDraft
 import kotlinx.coroutines.flow.combine
@@ -176,6 +177,10 @@ class MainActivity : ComponentActivity() {
         // 练习模式：看词选义 / 听音拼写（纯自测，不改调度）
         findViewById<View>(R.id.navQuiz).setOnClickListener {
             startActivity(Intent(this, QuizActivity::class.java))
+        }
+        // 词库管理：新建 / 切换 / 重命名 / 归档 / 恢复 / 彻底删除
+        findViewById<View>(R.id.navBooks).setOnClickListener {
+            startActivity(Intent(this, WordbookManageActivity::class.java))
         }
     }
 

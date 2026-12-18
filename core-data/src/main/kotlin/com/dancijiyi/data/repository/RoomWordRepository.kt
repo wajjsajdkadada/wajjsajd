@@ -87,6 +87,10 @@ class RoomWordRepository(
 
     // ---------------- 单词 ----------------
 
+    override fun observeAllWordbooks(now: Instant): Flow<List<WordbookWithStats>> =
+        wordbookDao.observeAllWithStats(now.toEpochMilli())
+            .map { rows -> rows.map { it.toDomain() } }
+
     override fun observeWords(
         bookId: Long,
         keyword: String,

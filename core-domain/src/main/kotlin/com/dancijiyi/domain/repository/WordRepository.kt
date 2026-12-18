@@ -30,6 +30,9 @@ interface WordRepository {
     /** 观察未归档词库（含词数与今日到期数），按创建时间升序 */
     fun observeWordbooks(now: Instant): Flow<List<WordbookWithStats>>
 
+    /** 观察全部词库（含已归档），词库管理页用 */
+    fun observeAllWordbooks(now: Instant): Flow<List<WordbookWithStats>>
+
     suspend fun getWordbook(id: Long): Wordbook?
 
     suspend fun createWordbook(name: String, description: String? = null): Long

@@ -83,6 +83,11 @@
             android:exported="false"
             android:label="练习模式" />
 
+        <activity
+            android:name=".ui.wordbook.WordbookManageActivity"
+            android:exported="false"
+            android:label="词库管理" />
+
     </application>
 
 </manifest>
