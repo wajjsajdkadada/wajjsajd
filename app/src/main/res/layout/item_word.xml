@@ -1,14 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  单词列表项（第 18 轮：卡片化）。
+
+  原来是一行纯文字 + 分割线，视觉上"很普通"。现在每一项是一张白卡：
+  圆角 16dp + 1dp 描边，行间留 6dp 空隙，与首页卡片风格统一。
+  注意 margin 写在 item 根上（RecyclerView 里 item 的 margin 照样生效），
+  同时父布局 RecyclerView 设 clipToPadding=false，避免首尾卡片圆角被裁掉。
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
+    android:layout_marginStart="12dp"
+    android:layout_marginTop="6dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="6dp"
+    android:background="@drawable/bg_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?android:attr/selectableItemBackground"
     android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:paddingStart="16dp"
-    android:paddingEnd="16dp"
     android:paddingTop="12dp"
-    android:paddingBottom="12dp"
-    android:background="?android:attr/selectableItemBackground">
+    android:paddingEnd="8dp"
+    android:paddingBottom="12dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -20,30 +35,32 @@
             android:id="@+id/wordSpelling"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="18sp"
-            android:textStyle="bold"
+            android:ellipsize="end"
             android:maxLines="1"
-            android:ellipsize="end" />
+            android:textColor="@color/text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/wordPhonetic"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
+            android:maxLines="1"
             android:textColor="#888888"
-            android:maxLines="1" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/wordMeaning"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textSize="14sp"
+            android:ellipsize="end"
             android:maxLines="1"
-            android:ellipsize="end" />
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- 朗读按钮：点击只读这个词，不进入详情（两者点击区域分开，避免误触） -->
+    <!-- 朗读按钮：点击只读这个词，不进入详情（各自响应，互不干扰） -->
     <ImageView
         android:id="@+id/wordSpeak"
         android:layout_width="36dp"
@@ -56,10 +73,11 @@
         android:padding="6dp"
         android:src="@drawable/ic_speaker" />
 
+    <!-- 状态徽标：新词 / 到期 / 已掌握 -->
     <TextView
         android:id="@+id/wordBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:textSize="12sp" />
+        android:layout_marginStart="4dp"
+        android:textSize="11sp" />
 </LinearLayout>

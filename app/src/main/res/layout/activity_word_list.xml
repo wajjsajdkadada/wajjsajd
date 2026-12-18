@@ -2,41 +2,63 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/surface_alt"
     android:orientation="vertical">
 
+    <!-- 标题行：只放「词库名 + 词数」，右上角不再塞按钮，避免长词库名被截断成「四级核心 1600（…」 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="14dp">
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp">
 
         <TextView
             android:id="@+id/bookName"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:maxLines="1"
             android:ellipsize="end"
-            android:text="单词列表" />
+            android:maxLines="1"
+            android:text="单词列表"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/dueCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:textSize="12sp"
             android:textColor="#888888" />
+    </LinearLayout>
 
-        <!-- 在线查词入口：查完直接入库，不用手打单词 -->
+    <!-- 搜索行 + 查词按钮：把按钮挪到搜索框右侧，一行解决两个功能 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/searchInput"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="搜索单词（前缀匹配）"
+            android:inputType="text"
+            android:maxLines="1" />
+
         <Button
             android:id="@+id/btnLookupEntry"
             style="@style/Widget.App.Button.Secondary"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="40dp"
             android:layout_marginStart="8dp"
             android:minHeight="0dp"
             android:paddingStart="12dp"
@@ -44,17 +66,6 @@
             android:text="查词"
             android:textSize="12sp" />
     </LinearLayout>
-
-    <EditText
-        android:id="@+id/searchInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="8dp"
-        android:hint="搜索单词（前缀匹配）"
-        android:inputType="text"
-        android:maxLines="1" />
 
     <HorizontalScrollView
         android:layout_width="match_parent"
@@ -80,18 +91,21 @@
                 android:id="@+id/filterDue"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
                 android:text="今日到期" />
 
             <RadioButton
                 android:id="@+id/filterNew"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
                 android:text="新词" />
 
             <RadioButton
                 android:id="@+id/filterMastered"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
                 android:text="已掌握" />
         </RadioGroup>
     </HorizontalScrollView>
@@ -106,30 +120,34 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
+            android:paddingTop="6dp"
             android:paddingBottom="16dp"
-            android:visibility="gone" />
+            android:scrollbars="vertical" />
 
         <LinearLayout
             android:id="@+id/stateBox"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
             android:gravity="center"
-            android:padding="32dp">
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
 
             <TextView
                 android:id="@+id/stateText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="15sp"
                 android:gravity="center"
-                android:textColor="#666666" />
+                android:textSize="15sp"
+                android:textColor="@color/text_secondary" />
 
             <Button
                 android:id="@+id/stateAction"
+                style="@style/Widget.App.Button.Secondary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:text="重试"
                 android:visibility="gone" />
         </LinearLayout>
     </FrameLayout>
