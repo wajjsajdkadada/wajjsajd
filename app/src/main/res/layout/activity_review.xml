@@ -214,11 +214,21 @@
                 android:textColor="#666666"
                 android:lineSpacingExtra="4dp" />
 
+            <!-- 再复习一轮：一轮做完后当天没有到期词了，给用户一个"再练一遍"的入口 -->
+            <Button
+                android:id="@+id/finishedReplay"
+                style="@style/Widget.App.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/button_height"
+                android:layout_marginTop="22dp"
+                android:text="再复习一轮" />
+
             <Button
                 android:id="@+id/finishedBack"
+                style="@style/Widget.App.Button.Secondary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
+                android:layout_marginTop="12dp"
                 android:text="返回主页" />
         </LinearLayout>
     </FrameLayout>

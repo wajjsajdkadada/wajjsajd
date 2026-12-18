@@ -138,9 +138,23 @@ class ReviewActivity : BaseActivity() {
         btnRecalled.setOnClickListener { viewModel.answer(Quality.RECALLED) }
         skipButton.setOnClickListener { viewModel.skip() }
         findViewById<Button>(R.id.finishedBack).setOnClickListener { finish() }
+        // 结算页「再复习一轮」：重置今天的会话后重新开始
+        findViewById<Button>(R.id.finishedReplay).setOnClickListener { viewModel.replay() }
         findViewById<Button>(R.id.stateAction).apply {
             text = "重试"
             setOnClickListener { viewModel.open() }
+        }
+
+        // 一次性提示（例如"今天还没有复习记录"）
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.message.collect { msg ->
+                    if (msg != null) {
+                        Toast.makeText(this@ReviewActivity, msg, Toast.LENGTH_SHORT).show()
+                        viewModel.consumeMessage()
+                    }
+                }
+            }
         }
 
         // 朗读：先初始化引擎；点一次之后记下"用户需要发音"，后续换卡自动读
@@ -188,14 +202,29 @@ class ReviewActivity : BaseActivity() {
 
     private fun render(state: ReviewUiState) {
         when (state) {
-            ReviewUiState.Loading -> showState("正在准备今日队列…")
+            ReviewUiState.Loading -> {
+                showState("正在准备今日队列…")
+                findViewById<Button>(R.id.stateAction).visibility = View.GONE
+            }
 
             is ReviewUiState.NoDue -> {
                 val suffix = if (state.deferredCount > 0) "\n另有 ${state.deferredCount} 词顺延到明日" else ""
                 showState("今日没有到期的单词$suffix")
+                // 复习完后回到这里很常见：给一个「再复习一轮」的出口，
+                // 否则用户会以为"学完一轮就用不了了"。
+                val action = findViewById<Button>(R.id.stateAction)
+                action.visibility = View.VISIBLE
+                action.text = "再复习一轮"
+                action.setOnClickListener { viewModel.replay() }
             }
 
-            is ReviewUiState.Error -> showState("队列加载失败：${state.message}")
+            is ReviewUiState.Error -> {
+                showState("队列加载失败：${state.message}")
+                val action = findViewById<Button>(R.id.stateAction)
+                action.visibility = View.VISIBLE
+                action.text = "重试"
+                action.setOnClickListener { viewModel.open() }
+            }
 
             is ReviewUiState.Answering -> {
                 cardBox.visibility = View.VISIBLE

@@ -155,6 +155,38 @@ class RoomReviewQueueRepository(
         )
     }
 
+    /**
+     * 把今天的会话重置为「再来一轮」。
+     *
+     * 流程：查今天最近的会话 → 事务内「队列项全置 PENDING + 会话回 ACTIVE 且计数清零」。
+     * 注意没有新建会话：review_session 的 date_key 唯一（一天一会话），
+     * 复用原会话才不会撞唯一索引。
+     */
+    override suspend fun replayToday(now: Instant): QueueOpenResult {
+        val dateKey = LocalDate.now(clock).toString()
+        val session = queueDao.findSessionByDate(dateKey)
+            ?: return QueueOpenResult(
+                sessionId = NO_SESSION,
+                plannedCount = 0,
+                deferredCount = 0,
+                dueTotal = 0,
+                resumed = false,
+            )
+
+        db.withTransaction {
+            queueDao.resetItemsToPending(session.id)
+            queueDao.resetSessionForReplay(session.id)
+        }
+
+        return QueueOpenResult(
+            sessionId = session.id,
+            plannedCount = session.plannedCount,
+            deferredCount = session.deferredCount,
+            dueTotal = session.plannedCount + session.deferredCount,
+            resumed = true,
+        )
+    }
+
     override fun observeQueue(sessionId: Long): Flow<ReviewQueue> =
         combine(
             queueDao.observeSession(sessionId),

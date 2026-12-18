@@ -55,6 +55,14 @@ class ReviewViewModel(
     private val _uiState = MutableStateFlow<ReviewUiState>(ReviewUiState.Loading)
     val uiState: StateFlow<ReviewUiState> = _uiState.asStateFlow()
 
+    /** 一次性提示（Activity 收到后调用 [consumeMessage] 清空） */
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    fun consumeMessage() {
+        _message.value = null
+    }
+
     private var sessionId: Long = -1L
     private var deferredCount: Int = 0
     private var collectJob: Job? = null
@@ -147,6 +155,33 @@ class ReviewViewModel(
         val wordId = current.queue.current?.wordId ?: return
         viewModelScope.launch {
             runCatching { repository.skip(sessionId, wordId) }
+        }
+    }
+
+    /**
+     * 再复习一轮：把今天的会话重置（队列项全部回到待复习、计数清零），然后重新打开。
+     *
+     * 为什么需要它：一轮复习完后，算法已把每个词的 next_due 推到将来，
+     * 当天就没有到期词了 —— 用户再点「开始复习」只会看到空状态。
+     * 这个方法给「想再练一遍」留了个入口（结算页的「再复习一轮」按钮）。
+     */
+    fun replay() {
+        viewModelScope.launch {
+            _uiState.value = ReviewUiState.Loading
+            val result = runCatching { repository.replayToday(Instant.now(clock)) }
+            result.onFailure {
+                _uiState.value = ReviewUiState.Error(it.message ?: "重置失败")
+                return@launch
+            }
+            val opened = result.getOrThrow()
+            if (opened.sessionId <= 0) {
+                // 今天还没有会话（没复习过）→ 保持空状态，并提示原因
+                _message.value = "今天还没有复习记录，先开始一轮吧"
+                _uiState.value = ReviewUiState.NoDue(opened.deferredCount)
+                return@launch
+            }
+            // 重置成功：重新走 open() 订阅队列（openQueue 会命中刚被置为 ACTIVE 的会话）
+            open()
         }
     }
 

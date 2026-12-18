@@ -53,6 +53,27 @@ interface QueueDao {
     @Query("SELECT * FROM review_session WHERE id = :id")
     suspend fun findSession(id: Long): ReviewSessionEntity?
 
+    // ---------------- 「再复习一轮」用的重置 ----------------
+
+    /**
+     * 把某会话的全部队列项重置为待复习（PENDING）。
+     *
+     * 为什么用 UPDATE 而不是插新行：queue_item 上有 (session_id, word_id) 唯一索引，
+     * 同一会话里同一个词只能有一行。想重做一整轮，只能把已有行的状态改回 PENDING。
+     */
+    @Query("UPDATE queue_item SET status = 'PENDING' WHERE session_id = :sessionId")
+    suspend fun resetItemsToPending(sessionId: Long)
+
+    /** 会话回到 ACTIVE 并把作答计数清零（与 resetItemsToPending 搭配使用） */
+    @Query(
+        """
+        UPDATE review_session
+           SET status = 'ACTIVE', ended_at = NULL, answered_count = 0
+         WHERE id = :id
+        """,
+    )
+    suspend fun resetSessionForReplay(id: Long)
+
     @Query("SELECT * FROM review_session WHERE id = :id")
     fun observeSession(id: Long): Flow<ReviewSessionEntity?>
 

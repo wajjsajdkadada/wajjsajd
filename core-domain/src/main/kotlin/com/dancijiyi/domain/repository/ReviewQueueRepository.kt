@@ -43,6 +43,17 @@ interface ReviewQueueRepository {
 
     /** 取会话统计（完成页用） */
     suspend fun sessionStats(sessionId: Long): SessionStats
+
+    /**
+     * 把**今天的会话**重新来一轮。
+     *
+     * 场景：一轮复习完后，算法已把每个词的 next_due 推到将来，当天就没有到期词了，
+     * 用户再点「开始复习」只会看到空状态。此方法把今天的会话重新激活：
+     * 队列项全部重置为待复习、作答计数清零，返回同一个 sessionId。
+     *
+     * @return sessionId <= 0 表示今天还没有会话（没复习过，无可重做）
+     */
+    suspend fun replayToday(now: Instant): QueueOpenResult
 }
 
 data class SessionStats(
