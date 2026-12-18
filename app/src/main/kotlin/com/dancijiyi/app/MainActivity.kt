@@ -73,8 +73,15 @@ class MainActivity : ComponentActivity() {
     /** 上一次显示的到期数，用于数字滚动动画（避免每次都从 0 滚） */
     private var lastDueShown = -1
 
-    /** 到期判定的基准时刻；onResume 时刷新，供 flatMapLatest 重新订阅 */
-    private val dueNow = kotlinx.coroutines.flow.MutableStateFlow(Instant.now(container.clock))
+    /**
+     * 到期判定的基准时刻；onResume 时刷新，供 flatMapLatest 重新订阅。
+     *
+     * ⚠️ 必须 `by lazy`：如果写成 `= MutableStateFlow(Instant.now(container.clock))`，
+     * 这个初始化会在 Activity **构造时**执行，那时 Activity 还没 attach、`application` 为 null，
+     * 访问 `container` 会抛 `NullPointerException: null cannot be cast to DanCiJiYiApp`
+     * （上一版就是这么崩的，见修复 commit）。lazy 后首次访问发生在 onStart/onResume，此时已 attach。
+     */
+    private val dueNow by lazy { kotlinx.coroutines.flow.MutableStateFlow(Instant.now(container.clock)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
