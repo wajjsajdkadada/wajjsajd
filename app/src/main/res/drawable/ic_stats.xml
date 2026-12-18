@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 柱状图图标：用于首页「学习统计」入口 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF3B82F6"
+        android:pathData="M4,17h3v4H4zM9,12h3v9H9zM14,8h3v13h-3zM19,3h3v18h-3z" />
+</vector>

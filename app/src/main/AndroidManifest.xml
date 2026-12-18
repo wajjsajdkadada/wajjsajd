@@ -73,6 +73,11 @@
             android:exported="false"
             android:label="算法参数" />
 
+        <activity
+            android:name=".ui.stats.StatsActivity"
+            android:exported="false"
+            android:label="学习统计" />
+
     </application>
 
 </manifest>
