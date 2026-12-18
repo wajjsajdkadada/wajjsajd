@@ -78,6 +78,11 @@
             android:exported="false"
             android:label="学习统计" />
 
+        <activity
+            android:name=".ui.quiz.QuizActivity"
+            android:exported="false"
+            android:label="练习模式" />
+
     </application>
 
 </manifest>

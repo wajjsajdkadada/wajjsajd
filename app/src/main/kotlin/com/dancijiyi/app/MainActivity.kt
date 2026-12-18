@@ -22,6 +22,7 @@ import com.dancijiyi.app.ui.imports.ImportActivity
 import com.dancijiyi.app.ui.review.ReviewActivity
 import com.dancijiyi.app.ui.settings.AlgorithmSettingsActivity
 import com.dancijiyi.app.ui.stats.StatsActivity
+import com.dancijiyi.app.ui.quiz.QuizActivity
 import com.dancijiyi.app.ui.wordlist.WordListActivity
 import com.dancijiyi.domain.model.WordDraft
 import kotlinx.coroutines.flow.combine
@@ -171,6 +172,10 @@ class MainActivity : ComponentActivity() {
         // 学习统计页：今日/本周/累计 + 正确率 + 掌握进度
         findViewById<View>(R.id.navStats).setOnClickListener {
             startActivity(Intent(this, StatsActivity::class.java))
+        }
+        // 练习模式：看词选义 / 听音拼写（纯自测，不改调度）
+        findViewById<View>(R.id.navQuiz).setOnClickListener {
+            startActivity(Intent(this, QuizActivity::class.java))
         }
     }
 
