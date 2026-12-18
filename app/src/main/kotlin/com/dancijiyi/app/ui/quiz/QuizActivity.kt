@@ -34,6 +34,7 @@ class QuizActivity : BaseActivity() {
     private val speaker by lazy { WordSpeaker(this) }
 
     private lateinit var progress: TextView
+    private lateinit var progressBar: ProgressBar
     private lateinit var loading: ProgressBar
     private lateinit var body: LinearLayout
     private lateinit var finishedBox: LinearLayout
@@ -50,6 +51,9 @@ class QuizActivity : BaseActivity() {
     private lateinit var score: TextView
     private lateinit var modeChoice: Button
     private lateinit var modeSpelling: Button
+    private lateinit var modeCloze: Button
+    private lateinit var quizExample: TextView
+    private lateinit var quizExampleTranslation: TextView
 
     /** 4 个选项按钮（下标与 question.options 一一对应） */
     private lateinit var optionButtons: List<Button>
@@ -62,6 +66,7 @@ class QuizActivity : BaseActivity() {
         setContentView(R.layout.activity_quiz)
 
         progress = findViewById(R.id.quizProgress)
+        progressBar = findViewById(R.id.quizProgressBar)
         loading = findViewById(R.id.quizLoading)
         body = findViewById(R.id.quizBody)
         finishedBox = findViewById(R.id.quizFinishedBox)
@@ -78,6 +83,9 @@ class QuizActivity : BaseActivity() {
         score = findViewById(R.id.quizScore)
         modeChoice = findViewById(R.id.modeChoice)
         modeSpelling = findViewById(R.id.modeSpelling)
+        modeCloze = findViewById(R.id.modeCloze)
+        quizExample = findViewById(R.id.quizExample)
+        quizExampleTranslation = findViewById(R.id.quizExampleTranslation)
         optionButtons = listOf(
             findViewById(R.id.option0),
             findViewById(R.id.option1),
@@ -87,6 +95,7 @@ class QuizActivity : BaseActivity() {
 
         modeChoice.setOnClickListener { viewModel.setMode(QuizMode.CHOICE) }
         modeSpelling.setOnClickListener { viewModel.setMode(QuizMode.SPELLING) }
+        modeCloze.setOnClickListener { viewModel.setMode(QuizMode.CLOZE) }
         optionButtons.forEachIndexed { index, button ->
             button.setOnClickListener { viewModel.choose(index) }
         }
@@ -142,6 +151,7 @@ class QuizActivity : BaseActivity() {
                 finishedBox.visibility = View.GONE
                 body.visibility = View.VISIBLE
                 progress.text = "第 ${state.index + 1} / ${state.total} 题"
+                progressBar.progress = if (state.total == 0) 0 else state.index * 100 / state.total
 
                 updateModeButtons(state.mode)
                 renderOptions(state)
@@ -161,35 +171,77 @@ class QuizActivity : BaseActivity() {
                 body.visibility = View.GONE
                 finishedBox.visibility = View.VISIBLE
                 progress.text = "已完成"
+                progressBar.progress = 100
                 score.text = "答对 ${state.correctCount} / ${state.total} 题"
             }
         }
     }
 
-    /** 模式按钮的选中态：主按钮实心 / 次按钮描边 */
+    /** 模式按钮的选中态：主按钮实心 / 次按钮描边（三种模式统一处理） */
     private fun updateModeButtons(mode: QuizMode) {
-        val isChoice = mode == QuizMode.CHOICE
-        modeChoice.background = getDrawable(if (isChoice) R.drawable.bg_button_primary else R.drawable.bg_button_secondary)
-        modeSpelling.background = getDrawable(if (isChoice) R.drawable.bg_button_secondary else R.drawable.bg_button_primary)
-        modeChoice.setTextColor(if (isChoice) 0xFFFFFFFF.toInt() else 0xFF2E7D6E.toInt())
-        modeSpelling.setTextColor(if (isChoice) 0xFF2E7D6E.toInt() else 0xFFFFFFFF.toInt())
+        val modes = listOf(
+            QuizMode.CHOICE to modeChoice,
+            QuizMode.SPELLING to modeSpelling,
+            QuizMode.CLOZE to modeCloze,
+        )
+        modes.forEach { (m, button) ->
+            val selected = m == mode
+            button.background = getDrawable(
+                if (selected) R.drawable.bg_button_primary else R.drawable.bg_button_secondary,
+            )
+            button.setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFF2E7D6E.toInt())
+        }
     }
 
-    /** 题干：选义模式显示拼写；拼写模式**隐藏拼写**（否则直接看答案了） */
+    /**
+     * 题干按模式不同：
+     * - 看词选义：显示单词 + 音标；
+     * - 听音拼写：隐藏单词，显示中文释义提示，自动朗读；
+     * - 例句填空：隐藏单词与音标、**也隐藏喇叭**（一读就剧透），显示挖空后的例句 + 翻译。
+     */
     private fun renderQuestionHead(state: QuizUiState.InProgress) {
-        speakButton.visibility = View.VISIBLE
-        if (state.mode == QuizMode.CHOICE) {
-            spelling.text = state.question.spelling
-            spelling.visibility = View.VISIBLE
-            phonetic.text = state.question.phonetic.orEmpty()
-            phonetic.visibility = if (state.question.phonetic.isNullOrBlank()) View.GONE else View.VISIBLE
-        } else {
-            spelling.text = ""
-            spelling.visibility = View.GONE
-            phonetic.text = state.question.meaning // 拼写模式给中文释义当提示
-            phonetic.visibility = View.VISIBLE
+        when (state.mode) {
+            QuizMode.CHOICE -> {
+                speakButton.visibility = View.VISIBLE
+                spelling.text = state.question.spelling
+                spelling.visibility = View.VISIBLE
+                phonetic.text = state.question.phonetic.orEmpty()
+                phonetic.visibility = if (state.question.phonetic.isNullOrBlank()) View.GONE else View.VISIBLE
+            }
+
+            QuizMode.SPELLING -> {
+                speakButton.visibility = View.VISIBLE
+                spelling.text = ""
+                spelling.visibility = View.GONE
+                phonetic.text = state.question.meaning
+                phonetic.visibility = View.VISIBLE
+            }
+
+            QuizMode.CLOZE -> {
+                speakButton.visibility = View.GONE
+                spelling.text = ""
+                spelling.visibility = View.GONE
+                phonetic.visibility = View.GONE
+                quizExample.text = state.question.exampleBlank.orEmpty()
+                quizExample.visibility = View.VISIBLE
+                val translation = state.question.exampleTranslation
+                quizExampleTranslation.text = translation.orEmpty()
+                quizExampleTranslation.visibility =
+                    if (translation.isNullOrBlank()) View.GONE else View.VISIBLE
+            }
         }
-        spellingHint.visibility = if (state.mode == QuizMode.SPELLING) View.VISIBLE else View.GONE
+        // 例句句子块只在填空模式显示
+        if (state.mode != QuizMode.CLOZE) {
+            quizExample.visibility = View.GONE
+            quizExampleTranslation.visibility = View.GONE
+        }
+        spellingHint.visibility = if (state.mode == QuizMode.CHOICE) View.GONE else View.VISIBLE
+        // 提示文案按模式区分（原来只有一个"听发音，拼出这个单词"，在填空模式里会误导）
+        spellingHint.text = when (state.mode) {
+            QuizMode.SPELLING -> "听发音，拼出这个单词"
+            QuizMode.CLOZE -> "补全例句里空缺的单词（释义：${state.question.meaning}）"
+            QuizMode.CHOICE -> ""
+        }
     }
 
     /** 选择题选项：答完后正确项标绿、错选项标红，并禁用全部按钮 */
@@ -240,8 +292,8 @@ class QuizActivity : BaseActivity() {
         feedback.setTextColor(if (correct) 0xFF2E9E5B.toInt() else 0xFFD9534F.toInt())
         feedback.text = if (correct) {
             "✓ 答对了：${state.question.spelling}"
-        } else if (state.mode == QuizMode.SPELLING) {
-            "✗ 拼错了\n正确答案：${state.question.spelling}\n释义：${state.question.meaning}"
+        } else if (state.mode == QuizMode.SPELLING || state.mode == QuizMode.CLOZE) {
+            "✗ 答错了\n正确答案：${state.question.spelling}\n释义：${state.question.meaning}"
         } else {
             "✗ 答错了\n正确答案：${state.question.meaning}"
         }

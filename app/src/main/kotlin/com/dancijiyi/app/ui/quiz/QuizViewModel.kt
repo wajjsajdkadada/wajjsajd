@@ -15,19 +15,24 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Instant
 
-/** 练习模式：看词选义 / 听音拼写 */
+/** 练习模式：看词选义 / 听音拼写 / 例句填空 */
 enum class QuizMode {
     CHOICE,
     SPELLING,
+    CLOZE,
 }
 
-/** 一道题（两种模式共用同一份题干） */
+/** 一道题（三种模式共用同一份题干） */
 data class QuizQuestion(
     val spelling: String,
     val phonetic: String?,
     val meaning: String,
     /** 选择题的 4 个选项（已打乱，含正确答案的一条） */
     val options: List<String>,
+    /** 例句（已被挖空目标词）——只有例句填空模式有值 */
+    val exampleBlank: String? = null,
+    /** 例句中文翻译 */
+    val exampleTranslation: String? = null,
 )
 
 /** 练习页状态 */
@@ -96,7 +101,15 @@ class QuizViewModel(
                     .filter { it.word.meaning.isNotBlank() }
                 if (words.size < 4) error("词库里的词太少（至少需要 4 个带释义的词）")
 
-                val picked = words.shuffled().take(QUIZ_SIZE)
+                // 例句填空只用带 example 的词；没有就明确报错（而不是出空白题）
+                val pool = if (mode == QuizMode.CLOZE) {
+                    words.filter { !it.word.example.isNullOrBlank() }
+                        .ifEmpty { error("没有带例句的单词，无法开始例句填空（可导入含 example 列的 CSV）") }
+                } else {
+                    words
+                }
+
+                val picked = pool.shuffled().take(QUIZ_SIZE)
                 val meaningPool = words.map { it.word.meaning }.distinct()
 
                 questions = picked.map { item ->
@@ -106,11 +119,19 @@ class QuizViewModel(
                         .filter { it != correct }
                         .shuffled()
                         .take(OPTION_COUNT - 1)
+                    // 例句填空：把例句里的目标词替换成下划线（忽略大小写匹配）
+                    val blank = if (mode == QuizMode.CLOZE) {
+                        val ex = item.word.example.orEmpty()
+                        val regex = Regex(Regex.escape(item.word.spelling), RegexOption.IGNORE_CASE)
+                        if (regex.containsMatchIn(ex)) regex.replace(ex, "______") else ex
+                    } else null
                     QuizQuestion(
                         spelling = item.word.spelling,
                         phonetic = item.word.phonetic,
                         meaning = correct,
                         options = (listOf(correct) + distractors).shuffled(),
+                        exampleBlank = blank,
+                        exampleTranslation = item.word.exampleTranslation,
                     )
                 }
             }.onSuccess {
@@ -125,7 +146,8 @@ class QuizViewModel(
     fun setMode(newMode: QuizMode) {
         mode = newMode
         resetProgress()
-        if (questions.isNotEmpty()) emit()
+        // 换模式要重新抽题：例句填空的题库（带例句的词）与前两种不同
+        load()
     }
 
     /** 选择题：选中第 [optionIndex] 个选项 */
