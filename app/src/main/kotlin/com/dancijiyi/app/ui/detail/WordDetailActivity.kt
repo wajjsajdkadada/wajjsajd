@@ -61,6 +61,9 @@ class WordDetailActivity : BaseActivity() {
 
     private var lastState: ReviewState? = null
 
+    /** 最近一次渲染的单词（收藏按钮需要它判断当前是否已收藏） */
+    private var lastWord: com.dancijiyi.domain.model.Word? = null
+
     /** 当前单词拼写：朗读按钮要用它，所以单独存一份（避免从 UI 层反查数据） */
     private var currentSpelling: String? = null
 
@@ -102,6 +105,10 @@ class WordDetailActivity : BaseActivity() {
         toggleMastered.setOnClickListener {
             lastState?.let { viewModel.toggleMastered(it) }
         }
+        // 收藏 / 取消收藏：只改 is_favorite，不影响记忆状态
+        findViewById<Button>(R.id.btnFavorite).setOnClickListener {
+            viewModel.toggleFavorite(!(lastWord?.isFavorite ?: false))
+        }
 
         // 朗读：提前初始化引擎，点击时直接读当前单词
         speaker.initialize()
@@ -134,6 +141,10 @@ class WordDetailActivity : BaseActivity() {
 
             is WordDetailUiState.Content -> {
                 lastState = state.state
+                lastWord = state.word
+                // 收藏按钮文案随状态变化
+                findViewById<Button>(R.id.btnFavorite).text =
+                    if (state.word.isFavorite) "★ 已收藏（点此取消）" else "☆ 收藏到生词本"
                 headerTitle.text = state.bookName ?: "单词详情"
 
                 spelling.text = state.word.spelling

@@ -39,6 +39,10 @@ interface WordDao {
     @Query("SELECT COUNT(*) FROM word")
     suspend fun countAll(): Int
 
+    /** 收藏 / 取消收藏（生词本），返回受影响行数 */
+    @Query("UPDATE word SET is_favorite = :favorite WHERE id = :wordId")
+    suspend fun setFavorite(wordId: Long, favorite: Boolean): Int
+
     /**
      * 单词列表（含记忆状态）。
      *
@@ -64,6 +68,7 @@ interface WordDao {
                 OR (:filter = 'DUE_TODAY' AND rs.next_due_at <= :now AND rs.is_mastered = 0)
                 OR (:filter = 'NEW'       AND rs.review_count = 0)
                 OR (:filter = 'MASTERED'  AND rs.is_mastered = 1)
+                OR (:filter = 'FAVORITE'  AND w.is_favorite = 1)
            )
          ORDER BY CASE WHEN :sort = 'DUE' THEN rs.next_due_at ELSE NULL END ASC,
                   CASE WHEN :sort = 'AZ'  THEN w.spelling_lower ELSE NULL END ASC,

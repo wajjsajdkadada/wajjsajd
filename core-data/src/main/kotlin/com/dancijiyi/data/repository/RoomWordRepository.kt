@@ -101,6 +101,9 @@ class RoomWordRepository(
             now = Instant.now(clock).toEpochMilli(),
         ).map { rows -> rows.map { it.toDomain(Instant.now(clock)) } }
 
+    override suspend fun setFavorite(wordId: Long, favorite: Boolean): Int =
+        wordDao.setFavorite(wordId, favorite)
+
     override fun observeWordbook(id: Long): Flow<Wordbook?> =
         wordbookDao.observeById(id).map { it?.toDomain() }
 

@@ -42,7 +42,8 @@ class WordAdapter(
             onClick: (Long) -> Unit,
             onSpeak: (WordWithState) -> Unit,
         ) {
-            spelling.text = item.word.spelling
+            // 收藏的词前面加一个星号，列表里一眼能看出来
+            spelling.text = if (item.word.isFavorite) "★ ${item.word.spelling}" else item.word.spelling
             phonetic.text = item.word.phonetic ?: ""
             phonetic.visibility = if (item.word.phonetic.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
             meaning.text = item.word.meaning

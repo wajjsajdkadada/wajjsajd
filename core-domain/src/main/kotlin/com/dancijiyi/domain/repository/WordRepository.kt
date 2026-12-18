@@ -72,6 +72,13 @@ interface WordRepository {
     suspend fun deleteWord(wordId: Long): Int
 
     /**
+     * 收藏 / 取消收藏（生词本）。
+     *
+     * @return 受影响行数：0 表示该词不存在
+     */
+    suspend fun setFavorite(wordId: Long, favorite: Boolean): Int
+
+    /**
      * 批量 upsert（导入用）。
      * 去重键为 (bookId, spelling.lowercase())，已存在的词更新释义并刷新 updatedAt，计入 updated。
      */

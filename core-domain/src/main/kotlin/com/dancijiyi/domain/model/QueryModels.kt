@@ -13,6 +13,9 @@ enum class WordFilter {
 
     /** 已掌握 */
     MASTERED,
+
+    /** 收藏（生词本） */
+    FAVORITE,
 }
 
 /** 一条复习流水（详情页时间线用） */

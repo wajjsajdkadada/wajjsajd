@@ -101,6 +101,16 @@ class WordDetailViewModel(
         }
     }
 
+    /**
+     * 收藏 / 取消收藏（生词本）。
+     * 只改 word.is_favorite 一列，不动记忆状态，所以不会影响调度。
+     */
+    fun toggleFavorite(favorite: Boolean) {
+        viewModelScope.launch {
+            runCatching { repository.setFavorite(wordId, favorite) }
+        }
+    }
+
     companion object {
         fun factory(container: AppContainer, wordId: Long): ViewModelProvider.Factory =
             viewModelFactory {

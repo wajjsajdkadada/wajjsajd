@@ -37,7 +37,7 @@ import com.dancijiyi.data.local.entity.WordbookEntity
         ReviewSessionEntity::class,
         QueueItemEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class DancijiyiDatabase : RoomDatabase() {
@@ -70,7 +70,7 @@ abstract class DancijiyiDatabase : RoomDatabase() {
                 DancijiyiDatabase::class.java,
                 DB_NAME,
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

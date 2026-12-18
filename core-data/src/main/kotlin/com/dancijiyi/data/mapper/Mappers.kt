@@ -51,6 +51,7 @@ fun WordEntity.toDomain(): Word = Word(
     exampleTranslation = exampleTranslation,
     createdAt = createdAt.toInstant(),
     updatedAt = updatedAt.toInstant(),
+    isFavorite = isFavorite,
 )
 
 fun ReviewStateEntity.toDomain(): ReviewState = ReviewState(

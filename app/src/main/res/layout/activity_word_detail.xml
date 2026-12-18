@@ -190,6 +190,15 @@
             android:layout_marginTop="8dp"
             android:max="100" />
 
+        <!-- 收藏 / 取消收藏（生词本） -->
+        <Button
+            android:id="@+id/btnFavorite"
+            style="@style/Widget.App.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="☆ 收藏到生词本" />
+
         <Button
             android:id="@+id/toggleMastered"
             android:layout_width="match_parent"

@@ -114,6 +114,7 @@ class WordListActivity : BaseActivity() {
                     R.id.filterDue -> WordFilter.DUE_TODAY
                     R.id.filterNew -> WordFilter.NEW
                     R.id.filterMastered -> WordFilter.MASTERED
+                    R.id.filterFavorite -> WordFilter.FAVORITE
                     else -> WordFilter.ALL
                 },
             )

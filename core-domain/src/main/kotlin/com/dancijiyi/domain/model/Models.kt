@@ -38,6 +38,8 @@ data class Word(
     val exampleTranslation: String?,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** 是否收藏（生词本）。默认 false：老库升级后该列为 0 */
+    val isFavorite: Boolean = false,
 )
 
 /** 记忆状态（每词 1 行，算法结算的唯一写入目标） */

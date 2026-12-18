@@ -57,3 +57,16 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+/**
+ * v2 → v3：word 表新增 `is_favorite` 列（生词本/收藏）。
+ *
+ * SQLite 的 ALTER TABLE ADD COLUMN 只能加带默认值的列——这里 DEFAULT 0，
+ * 老数据全部视为「未收藏」，不会丢任何已有数据。
+ * 新列的声明与 Room 生成的 `schemas/.../3.json` 必须一致（Room 启动时会校验）。
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `word` ADD COLUMN `is_favorite` INTEGER NOT NULL DEFAULT 0")
+    }
+}

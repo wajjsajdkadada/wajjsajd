@@ -62,4 +62,7 @@ data class WordEntity(
     val createdAt: Long,
     @ColumnInfo(name = "updated_at")
     val updatedAt: Long,
+    /** 收藏（生词本）。v3 新增列，默认 0 */
+    @ColumnInfo(name = "is_favorite")
+    val isFavorite: Boolean = false,
 )
