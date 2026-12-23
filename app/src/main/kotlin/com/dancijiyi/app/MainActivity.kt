@@ -18,6 +18,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.dancijiyi.app.notify.ReminderNotifier
 import com.dancijiyi.app.notify.ReminderScheduler
+import com.dancijiyi.app.remote.DictionaryApi
+import com.dancijiyi.app.remote.LookupOutcome
+import com.dancijiyi.app.remote.LookupResult
 import com.dancijiyi.app.ui.imports.ImportActivity
 import com.dancijiyi.app.ui.review.ReviewActivity
 import com.dancijiyi.app.ui.settings.AlgorithmSettingsActivity
@@ -182,6 +185,8 @@ class MainActivity : ComponentActivity() {
         findViewById<View>(R.id.navBooks).setOnClickListener {
             startActivity(Intent(this, WordbookManageActivity::class.java))
         }
+        // 每日一词（联网）：每天取一个词，通过词典接口在线获取音标/释义/例句
+        setupDailyWordCard()
     }
 
     // ---------------- 数据订阅 ----------------
@@ -501,6 +506,87 @@ class MainActivity : ComponentActivity() {
                     .setMessage(e.message ?: e::class.java.simpleName)
                     .setPositiveButton("知道了", null)
                     .show()
+            }
+        }
+    }
+
+    // ---------------- 每日一词（联网功能） ----------------
+
+    /**
+     * 内置候选词：按「一年中的第几天」取一个，保证每天不同，
+     * 且不依赖任何自建服务器（只用公开免费词典接口）。
+     */
+    private val dailyCandidateWords = listOf(
+        "serendipity", "resilience", "ephemeral", "ubiquitous", "eloquent",
+        "pragmatic", "ambitious", "beneficial", "coherent", "diligent",
+        "empathy", "frugal", "harmony", "innovate", "jubilant",
+        "lucid", "meticulous", "notorious", "optimistic", "persistent",
+        "quintessential", "radiate", "sincere", "tenacious", "versatile",
+        "vivid", "yearn", "zeal", "zealous", "gravity",
+    )
+
+    /** 最近一次「每日一词」的查询结果；为空表示还没查到（点击会重新联网获取） */
+    private var dailyWordResult: LookupResult? = null
+
+    private fun setupDailyWordCard() {
+        val sub = findViewById<TextView>(R.id.navDailySub)
+        findViewById<View>(R.id.navDaily).setOnClickListener {
+            if (dailyWordResult == null) loadDailyWord(sub) else saveDailyWord(sub)
+        }
+        loadDailyWord(sub)
+    }
+
+    /**
+     * 联网获取「每日一词」：调用免费词典接口 dictionaryapi.dev（见 remote/DictionaryApi）。
+     *
+     * 这是本 App「非单机」的体现之一：选词后必须走 HTTP 请求拿到音标/释义/例句才能显示；
+     * 断网时明确提示，点击卡片可重试。
+     */
+    private fun loadDailyWord(sub: TextView) {
+        val dayIndex = (java.time.LocalDate.now().dayOfYear - 1) % dailyCandidateWords.size
+        val word = dailyCandidateWords[dayIndex]
+        dailyWordResult = null
+        sub.text = "正在联网获取 $word …"
+        lifecycleScope.launch {
+            when (val outcome = DictionaryApi.lookup(word)) {
+                is LookupOutcome.Success -> {
+                    dailyWordResult = outcome.result
+                    val meaning = outcome.result.definitions.firstOrNull().orEmpty()
+                    sub.text = "${outcome.result.spelling}  ${outcome.result.phonetic.orEmpty()}\n$meaning\n点此加入词库"
+                }
+
+                LookupOutcome.Offline -> sub.text = "无网络，联网后点此重试"
+                LookupOutcome.NotFound -> sub.text = "今日词未收录，点此重试"
+                is LookupOutcome.Failed -> sub.text = "获取失败（${outcome.message}），点此重试"
+            }
+        }
+    }
+
+    /** 把查到的词写入当前（第一个未归档）词库；重复加入由数据层按拼写去重 */
+    private fun saveDailyWord(sub: TextView) {
+        val result = dailyWordResult ?: return
+        lifecycleScope.launch {
+            runCatching {
+                val now = Instant.now(container.clock)
+                val bookId = container.repository.observeWordbooks(now)
+                    .first().firstOrNull()?.wordbook?.id
+                    ?: error("还没有词库，请先导入或新建")
+                container.repository.addWord(
+                    bookId,
+                    WordDraft(
+                        spelling = result.spelling,
+                        phonetic = result.phonetic,
+                        meaning = result.definitions.joinToString("；").ifBlank { "（无释义）" },
+                        example = result.example,
+                    ),
+                    now,
+                )
+            }.onSuccess {
+                Toast.makeText(this@MainActivity, "已加入词库：${result.spelling}", Toast.LENGTH_SHORT).show()
+                sub.text = "已加入词库：${result.spelling}（点此重新获取）"
+                dailyWordResult = null
+            }.onFailure {
+                Toast.makeText(this@MainActivity, "加入失败：${it.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }

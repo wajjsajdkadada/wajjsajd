@@ -1,0 +1,34 @@
+{
+  "format": "pptx",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "package",
+      "status": "pass"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "\u6570\u636e\u662f\u5982\u4f55\u5b58\u50a8\u7684"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "UI \u662f\u5982\u4f55\u8bbe\u8ba1\u7684"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "\u54ea\u90e8\u5206\u9700\u8981\u8054\u7f51"
+    },
+    {
+      "id": "count",
+      "status": "pass",
+      "expected": 13,
+      "actual": 13
+    }
+  ],
+  "summary": {
+    "slides": 13
+  }
+}
