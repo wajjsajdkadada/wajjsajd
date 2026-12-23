@@ -253,13 +253,14 @@ table([
     ["桌面小组件", "2×2 展示今日待复习数与下一个词；点击进复习页；快捷「已复习」；四态占位", "高（P1）"],
     ["每日提醒", "每日 21:00 检查到期数并发通知；点击通知进复习页；通知权限降级", "中"],
     ["练习模式", "看词选义（4 选 1）、听音拼写、例句填空；不影响记忆排期", "中"],
-    ["在线查词", "输入英文获取音标/释义/例句并一键入库（唯一联网功能）", "中"],
+    ["在线查词", "输入英文获取音标/释义/例句并一键入库（联网功能一）", "中"],
+    ["每日一词（联网）", "首页卡片按日期取词 → 联网获取音标/释义/例句 → 点击写入当前词库（联网功能二）", "中"],
     ["学习统计", "今日/本周/累计复习数、正确率、掌握进度", "中"],
     ["生词本/词库管理", "收藏筛选；新建/切换/重命名/归档/彻底删除词库", "中"],
 ], col_widths=[2.6, 10.6, 1.6], size=9)
 
 h2("1.3 非功能需求")
-bullet("离线可用：除「在线查词」外全部本地完成；断网不影响复习、导入、组件、提醒。")
+bullet("离线可用：除联网功能（在线查词 / 每日一词）外全部本地完成；断网不影响复习、导入、组件、提醒。")
 bullet("性能：3000+ 词列表流畅滚动（RecyclerView + ListAdapter/DiffUtil）；导入 3755 行在一个事务批次内完成。")
 bullet("数据安全：数据库 v1→v2→v3 手写迁移，关闭破坏性降级，升级不丢用户数据；导出 Room schema 校验。")
 bullet("兼容性：minSdk 26 / targetSdk 37；统一处理 Android 15 强制沉浸式（edge-to-edge）的状态栏内边距。")
@@ -373,7 +374,7 @@ h2("4.1 外部接口清单")
 table([
     ["接口", "方法", "URL", "请求参数", "响应", "说明"],
     ["词典查询", "GET", "https://dictionaryapi.dev/api/v2/entries/en/{word}", "路径参数 word（英文单词）",
-     "JSON 数组：音标、词性、英文释义、例句", "唯一联网功能；无需 API Key；404 表示查不到该词"],
+     "JSON 数组：音标、词性、英文释义、例句", "在线查词 / 每日一词共用；无需 API Key；404 表示查不到该词"],
 ], col_widths=[1.8, 1.0, 4.6, 2.4, 3.2, 3.0], size=8.5)
 para('系统接口（无需网络）：SAF 文件选择（ACTION_OPEN_DOCUMENT）读取 CSV；NotificationManager 发送提醒；'
      'WorkManager 调度；AppWidgetManager 更新小组件；TextToSpeech 朗读。', indent=True, size=10)
@@ -403,7 +404,7 @@ wordDao.update(
     ),
 )
 """)
-image(f"{IMG}\\在线查词.png", 6.4, "图 5-1 在线查词（唯一联网功能）：查询后一键加入词库")
+image(f"{IMG}\\在线查词.png", 6.4, "图 5-1 在线查词（联网功能）：查询后一键加入词库")
 
 h2("5.2 功能二：复习队列")
 para('实现思路：建队时按 next_due_at ASC、lapse_count DESC、stage ASC、id ASC 从 SQL 取前 N 个到期词（N = 每日上限，可配置）；'
@@ -440,6 +441,14 @@ table([
     ["朗读音量小", "TTS 走媒体流，媒体音量低时听不清", "朗读前自动抬到 80% + 声明媒体/语音属性", "实测 6→12（满值 15）"],
     ["崩溃兜底", "启动崩溃后用户无感知", "写 crash.log，下次启动弹「上次运行异常退出」", "可定位、不掩盖问题"],
 ], col_widths=[2.6, 4.4, 5.0, 3.0], size=8.5)
+
+h2("5.5 联网功能：在线查词与每日一词")
+para('在线查词：单词列表右上角「查词」→ 输入英文单词 → 通过 https://dictionaryapi.dev 获取音标、英文释义与例句 → 一键加入词库。'
+     '每日一词：首页「每日一词（联网）」卡片按「一年中的第几天」从内置 30 词中选一个，联网获取音标/释义/例句后显示，'
+     '点击卡片即可写入当前词库（重复按拼写去重）。', indent=True)
+bullet("联网实现：HttpURLConnection + org.json，IO 协程执行，连接/读取各 6 秒超时；不引入第三方网络库。")
+bullet("异常处理：区分 NotFound(404) / Offline(UnknownHostException) / Failed(HTTP 码)，断网时明确提示并可点击重试。")
+bullet("权限：需要 INTERNET 权限；其余功能全部离线可用。")
 
 # ========================= 6 伴生模块设计 =========================
 page_break()
@@ -547,13 +556,15 @@ bullet("[3] 本项目 docs/ 目录下的需求规格、数据库设计、技术�
 para('附录', bold=True, size=10)
 bullet("Git 仓库地址：https://github.com/wajjsajdkadada/wajjsajd")
 bullet("基础版（另一门课程）：D:\\dancijiyi-basic，包名 com.dancijiyi.basic")
-bullet("基础版与增强版差异见《基础版说明》——基础版删除了桌面小组件、在线查词、练习模式、学习统计、词库管理。")
+bullet("基础版与增强版差异见《基础版说明》——基础版删除了桌面小组件、在线查词 / 每日一词、练习模式、学习统计、词库管理。")
 para('代码问答卷（摘要）', bold=True, size=10)
 para('Q1 数据存储：本地 Room/SQLite 共 8 张表（wordbook、word、review_state、review_log、import_record、setting、review_session、queue_item）；'
      'v1→v2→v3 手写迁移，不清用户数据；Flow 响应式查询；纯离线。', indent=True, size=10)
 para('Q2 UI 设计：原生 View + RecyclerView；MVVM + StateFlow + sealed UiState 全状态；统一主题（青绿、圆角、水波纹）；'
      'BaseActivity 统一处理 Android 15 状态栏内边距。', indent=True, size=10)
-para('Q3 联网部分：仅「在线查词」（dictionaryapi.dev）；其余全部离线（导入、复习、算法、统计、练习、提醒、小组件、朗读）。', indent=True, size=10)
+para('Q3 联网部分：联网功能有两个——① 在线查词（列表右上角「查词」，dictionaryapi.dev）；'
+     '② 每日一词（首页卡片按日期取词，联网获取音标/释义/例句后写入当前词库）。'
+     '其余全部离线（导入、复习、算法、统计、练习、提醒、小组件、朗读）。', indent=True, size=10)
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 add_footer_page_numbers()
